@@ -1,3 +1,12 @@
+import os
+
+# Safe defaults for automated tests when a local .env file is unavailable.
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault(
+    "SECRET_KEY",
+    "careerpilot-test-only-secret-key-never-use-in-production",
+)
+
 import pytest
 from app.api.deps import get_db
 from app.db.base import Base
