@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 
+from app.api.routes.auth import router as auth_router
+
 app = FastAPI(
     title="CareerPilot AI API",
     description="AI-powered career and job application assistant.",
@@ -22,3 +24,6 @@ async def health_check():
         "status": "healthy",
         "application": "CareerPilot AI API",
     }
+
+
+app.include_router(auth_router)
