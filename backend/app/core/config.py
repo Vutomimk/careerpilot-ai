@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     algorithm: str = "HS256"
 
+    cv_storage_path: str = "storage/cvs"
+    max_cv_upload_size: int = 5 * 1024 * 1024
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

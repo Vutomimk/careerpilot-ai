@@ -1,0 +1,190 @@
+from io import BytesIO
+from uuid import UUID
+
+from app.core.config import settings
+from docx import Document
+from fastapi.testclient import TestClient
+
+
+def create_docx() -> bytes:
+    document = Document()
+    document.add_paragraph("Vutomi Mkhombo")
+    document.add_paragraph("Email: vutomi@example.com")
+    document.add_paragraph("Phone: +27 82 123 4567")
+    document.add_paragraph("Skills: Python, SQL, FastAPI")
+    document.add_paragraph("Education: Diploma in Computer Systems Engineering")
+    document.add_paragraph("Experience: Junior Software Developer")
+    document.add_paragraph("Developed web applications and databases.")
+
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
+
+
+def register_and_login(
+    client: TestClient,
+    email: str,
+) -> dict[str, str]:
+    registration = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "CareerPilotTest123!",
+            "full_name": "Test User",
+        },
+    )
+    assert registration.status_code == 201
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={
+            "username": email,
+            "password": "CareerPilotTest123!",
+        },
+    )
+    assert login.status_code == 200
+
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_upload_docx_and_analyse_cv(
+    client: TestClient,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.setattr(settings, "cv_storage_path", str(tmp_path))
+    headers = register_and_login(client, "cv-owner@example.com")
+
+    response = client.post(
+        "/api/v1/cvs",
+        headers=headers,
+        files={
+            "file": (
+                "my-cv.docx",
+                create_docx(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+
+    assert response.status_code == 201
+
+    result = response.json()
+    assert result["original_filename"] == "my-cv.docx"
+    assert result["file_type"] == "docx"
+    assert result["file_size"] > 0
+    assert result["analysis"]["contact"]["email"] == "vutomi@example.com"
+    assert result["analysis"]["skills"] == ["python", "sql", "fastapi"]
+    assert "Diploma in Computer Systems Engineering" in result["analysis"]["education"]
+    assert "Junior Software Developer" in result["analysis"]["experience"]
+    assert result["analysis"]["word_count"] > 0
+    assert result["extracted_text"]
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_list_and_retrieve_only_own_cvs(
+    client: TestClient,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.setattr(settings, "cv_storage_path", str(tmp_path))
+    owner_headers = register_and_login(client, "owner@example.com")
+
+    upload = client.post(
+        "/api/v1/cvs",
+        headers=owner_headers,
+        files={
+            "file": (
+                "owner-cv.docx",
+                create_docx(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    assert upload.status_code == 201
+
+    cv_id = upload.json()["id"]
+
+    own_list = client.get("/api/v1/cvs", headers=owner_headers)
+    assert own_list.status_code == 200
+    assert len(own_list.json()) == 1
+    assert own_list.json()[0]["id"] == cv_id
+    assert "extracted_text" not in own_list.json()[0]
+
+    own_detail = client.get(
+        f"/api/v1/cvs/{cv_id}",
+        headers=owner_headers,
+    )
+    assert own_detail.status_code == 200
+    assert own_detail.json()["id"] == cv_id
+    assert own_detail.json()["extracted_text"]
+
+    other_headers = register_and_login(client, "other-user@example.com")
+
+    other_list = client.get("/api/v1/cvs", headers=other_headers)
+    assert other_list.status_code == 200
+    assert other_list.json() == []
+
+    other_detail = client.get(
+        f"/api/v1/cvs/{cv_id}",
+        headers=other_headers,
+    )
+    assert other_detail.status_code == 404
+
+
+def test_upload_requires_authentication(client: TestClient):
+    response = client.post(
+        "/api/v1/cvs",
+        files={"file": ("my-cv.docx", create_docx())},
+    )
+
+    assert response.status_code == 401
+
+
+def test_reject_unsupported_file_extension(client: TestClient):
+    headers = register_and_login(client, "unsupported@example.com")
+
+    response = client.post(
+        "/api/v1/cvs",
+        headers=headers,
+        files={"file": ("my-cv.txt", b"Some CV text", "text/plain")},
+    )
+
+    assert response.status_code == 415
+
+
+def test_reject_invalid_pdf_content(client: TestClient):
+    headers = register_and_login(client, "invalid-pdf@example.com")
+
+    response = client.post(
+        "/api/v1/cvs",
+        headers=headers,
+        files={"file": ("fake.pdf", b"This is not a PDF", "application/pdf")},
+    )
+
+    assert response.status_code == 422
+
+
+def test_reject_oversized_file(client: TestClient):
+    headers = register_and_login(client, "oversized@example.com")
+    oversized_content = b"%PDF-" + (b"A" * (5 * 1024 * 1024))
+
+    response = client.post(
+        "/api/v1/cvs",
+        headers=headers,
+        files={"file": ("large.pdf", oversized_content, "application/pdf")},
+    )
+
+    assert response.status_code == 413
+
+
+def test_reject_unknown_cv_id(client: TestClient):
+    headers = register_and_login(client, "unknown-cv@example.com")
+    unknown_id = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+
+    response = client.get(
+        f"/api/v1/cvs/{unknown_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
