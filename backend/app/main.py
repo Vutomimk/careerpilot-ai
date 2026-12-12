@@ -2,6 +2,8 @@ from fastapi import FastAPI
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.cvs import router as cvs_router
+from app.api.routes.jobs import router as jobs_router
+from app.api.routes.matches import router as matches_router
 
 app = FastAPI(
     title="CareerPilot AI API",
@@ -29,3 +31,5 @@ async def health_check():
 
 app.include_router(auth_router)
 app.include_router(cvs_router)
+app.include_router(jobs_router)
+app.include_router(matches_router)
