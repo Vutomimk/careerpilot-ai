@@ -51,6 +51,7 @@ def create_cv(client, headers):
     assert response.status_code == 201, response.text
     return response.json()["id"]
 
+
 def create_job(client, headers):
     response = client.post(
         "/api/v1/jobs",
@@ -173,8 +174,7 @@ def test_interview_prep_success(client):
 
     assert response.status_code == 200
     assert (
-        response.json()["preparation"]["technical_questions"][0]
-        == "Explain REST APIs"
+        response.json()["preparation"]["technical_questions"][0] == "Explain REST APIs"
     )
     assert response.json()["model"] == "llama3.2:3b"
 
