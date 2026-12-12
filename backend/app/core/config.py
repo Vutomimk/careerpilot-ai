@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     cv_storage_path: str = "storage/cvs"
     max_cv_upload_size: int = 5 * 1024 * 1024
 
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "llama3.2:3b"
+    ollama_timeout_seconds: int = 120
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
