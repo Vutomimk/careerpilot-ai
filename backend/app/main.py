@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.routes.ai import router as ai_router
+from app.api.routes.applications import router as applications_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.cvs import router as cvs_router
 from app.api.routes.jobs import router as jobs_router
@@ -35,3 +36,4 @@ app.include_router(cvs_router)
 app.include_router(jobs_router)
 app.include_router(matches_router)
 app.include_router(ai_router)
+app.include_router(applications_router)
