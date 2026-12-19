@@ -131,3 +131,67 @@ def test_ai_test_requires_authentication(client):
     response = client.post("/api/v1/ai/test")
 
     assert response.status_code == 401
+
+
+def test_ollama_chat_supports_json_response_format():
+    def handler(request):
+        import json
+
+        payload = json.loads(request.content)
+        assert payload["format"] == "json"
+
+        return httpx.Response(
+            200,
+            json={
+                "model": "llama3.2:3b",
+                "message": {"content": '{"result":["valid JSON"]}'},
+            },
+        )
+
+    client = OllamaClient(transport=httpx.MockTransport(handler))
+
+    result = asyncio.run(
+        client.chat(
+            [{"role": "user", "content": "Return JSON"}],
+            response_format="json",
+        )
+    )
+
+    assert result["response"] == '{"result":["valid JSON"]}'
+
+
+def test_cv_improvement_prompt_checks_existing_cv_sections():
+    cv_text = (
+        "PROFESSIONAL PROFILE\n"
+        "Full-stack developer with React and ASP.NET Core experience.\n"
+        "PROJECTS\n"
+        "Inventory Management System\n"
+        "TECHNICAL SKILLS\n"
+        "Python, C#, React, SQL\n"
+        "EDUCATION\n"
+        "National Diploma in Computer Systems Engineering\n"
+        "PROFESSIONAL EXPERIENCE\n"
+        "Junior Software Developer\n"
+    )
+
+    messages = build_cv_improvement_prompt(cv_text)
+
+    system_prompt = messages[0]["content"]
+    user_prompt = messages[1]["content"]
+
+    assert "Never claim that information is missing" in system_prompt
+    assert "PROFESSIONAL PROFILE" in system_prompt
+    assert "A professional profile or summary already" in system_prompt
+    assert "Do not recommend adding an existing section" in user_prompt
+    assert cv_text in user_prompt
+
+
+def test_cv_improvement_prompt_requires_evidence_based_suggestions():
+    messages = build_cv_improvement_prompt("Example CV")
+
+    combined_prompt = " ".join(message["content"] for message in messages)
+
+    assert "Base every weakness and recommendation on evidence" in combined_prompt
+    assert "Do not give generic advice" in combined_prompt
+    assert "Never invent metrics or achievements" in combined_prompt
+    assert "give specific suggestions to improve its content" in combined_prompt

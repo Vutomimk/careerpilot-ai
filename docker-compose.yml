@@ -1,4 +1,4 @@
-services:
+﻿services:
   database:
     image: postgres:16-alpine
     container_name: careerpilot-postgres
@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: careerpilot
       POSTGRES_USER: careerpilot
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - careerpilot_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,5 +17,53 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: careerpilot-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://careerpilot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}@database:5432/careerpilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      CV_STORAGE_PATH: /app/storage/cvs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      - careerpilot_cv_storage:/app/storage/cvs
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ""
+    container_name: careerpilot-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   careerpilot_postgres_data:
+  careerpilot_cv_storage:

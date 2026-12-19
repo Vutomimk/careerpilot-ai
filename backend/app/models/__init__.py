@@ -1,3 +1,4 @@
+from app.models.ai_coach import AICoachConversation, AICoachMessage
 from app.models.application import Application
 from app.models.cv_document import CVDocument
 from app.models.job import Job, JobMatch
@@ -9,4 +10,6 @@ __all__ = [
     "Job",
     "JobMatch",
     "Application",
+    "AICoachConversation",
+    "AICoachMessage",
 ]

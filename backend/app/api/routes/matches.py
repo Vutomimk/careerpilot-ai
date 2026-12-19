@@ -7,7 +7,11 @@ from app.api.deps import get_current_user, get_db
 from app.models.cv_document import CVDocument
 from app.models.job import Job, JobMatch
 from app.models.user import User
-from app.schemas.job import JobMatchCreate, JobMatchRead
+from app.schemas.job import (
+    JobMatchCreate,
+    JobMatchRead,
+    JobMatchRecalculateRead,
+)
 from app.services.job_matching import calculate_job_match
 
 router = APIRouter(prefix="/api/v1/matches", tags=["Job Matches"])
@@ -94,6 +98,52 @@ def list_my_matches(
         .order_by(JobMatch.created_at.desc())
         .all()
     )
+
+
+@router.post(
+    "/recalculate",
+    response_model=JobMatchRecalculateRead,
+)
+def recalculate_my_matches(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    total = db.query(JobMatch).filter(JobMatch.user_id == current_user.id).count()
+
+    records = (
+        db.query(JobMatch, Job, CVDocument)
+        .join(Job, Job.id == JobMatch.job_id)
+        .join(CVDocument, CVDocument.id == JobMatch.cv_document_id)
+        .filter(
+            JobMatch.user_id == current_user.id,
+            Job.user_id == current_user.id,
+            CVDocument.user_id == current_user.id,
+        )
+        .all()
+    )
+
+    try:
+        for match, job, cv in records:
+            result = calculate_job_match(job, cv.analysis)
+            for field, value in result.items():
+                setattr(match, field, value)
+
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=(
+                "The saved matches could not be recalculated. No changes were saved."
+            ),
+        ) from None
+
+    updated = len(records)
+    return {
+        "total": total,
+        "updated": updated,
+        "skipped": total - updated,
+    }
 
 
 @router.get("/{match_id}", response_model=JobMatchRead)

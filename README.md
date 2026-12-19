@@ -2,105 +2,162 @@
 
 **An AI-powered career and job application assistant.**
 
-CareerPilot AI is a portfolio project designed to help job seekers analyse their CVs, understand job requirements, identify skills gaps, prepare for interviews and manage job applications.
+CareerPilot AI is a full-stack application designed to help job seekers analyse their CVs, explore career opportunities, understand job requirements, identify skills gaps, prepare for interviews and manage job applications.
 
-The project uses a Python backend, PostgreSQL database and locally hosted AI through Ollama. The aim is to build a practical career assistant while demonstrating modern software development practices.
+It combines a React and TypeScript frontend, Python FastAPI backend, PostgreSQL database and locally hosted AI through Ollama.
 
-## Current Project Status
+## Features
 
-The backend foundation and authentication system have been implemented.
+### CV Management and Analysis
+- Upload and manage CV documents in PDF and Word formats.
+- Extract and analyse CV content.
+- Identify professional skills, experience and strengths.
+- Generate AI-assisted CV feedback and improvement recommendations.
+- Keep recommendations grounded in the user's actual CV evidence.
 
-### Implemented
+### Career Development
+- Explore suitable career directions.
+- Identify skills gaps and development opportunities.
+- Generate practical career development plans.
+- Prepare for interviews using AI-assisted guidance.
 
-- FastAPI backend.
-- PostgreSQL database integration.
-- SQLAlchemy database models.
-- Alembic database migrations.
-- User registration.
-- Secure password hashing using Argon2.
-- User login with JWT authentication.
-- Protected user profile endpoint.
-- Automated backend tests using pytest.
-- Code quality checks using Ruff.
-- Docker Compose configuration for PostgreSQL.
-- GitHub Actions workflow for automated testing and code quality.
+### Job Discovery and Matching
+- Search application-provided job listings.
+- Compare job requirements against CV evidence.
+- Generate job match results.
+- Identify matching skills and development areas.
 
-### Planned
+*Note: Job discovery listings are application-provided/demo listings, not a live comprehensive feed from external job boards.*
 
-- CV upload and document extraction.
-- CV analysis and skills identification.
-- Job description management.
-- Job and CV matching.
-- Skills gap analysis.
-- Local AI integration using Ollama.
-- CV improvement recommendations.
-- Interview preparation.
-- Job application tracking.
-- React and TypeScript frontend.
+### Job Application Tracking
+- Record job applications.
+- Manage application records and progress.
+- View application summaries.
+
+### AI Career Coach
+- Chat with a locally hosted AI career coach.
+- Create and revisit conversations.
+- Persist conversation history.
+- Ask questions about career direction, CV evidence and skills development.
+- Receive responses informed by the selected CV where applicable.
+
+## Application Screenshots
+
+The following screenshots demonstrate the main CareerPilot AI application workspaces.
+
+### Dashboard
+
+![CareerPilot AI Dashboard](docs/dashboard.png)
+
+### CV Analysis
+
+![CV Management and Analysis](docs/cv-analysis.png)
+
+### Job Matching
+
+![Job Matching](docs/job-matching.png)
+
+### AI Career Coach
+
+![AI Career Coach](docs/ai-career-coach.png)
+
+### Applications
+
+![Job Applications](docs/applications.png)
+
+### Skills Gap
+
+![Skills Gap Analysis](docs/skills-gap.png)
 
 ## Technology Stack
 
 | Area | Technology |
 |---|---|
 | Backend | Python 3.13, FastAPI |
+| Frontend | React 19, TypeScript |
+| Build tooling | Vite |
+| Styling | Tailwind CSS 4 |
 | Database | PostgreSQL 16 |
 | ORM | SQLAlchemy |
-| Database migrations | Alembic |
-| Authentication | JWT, PyJWT |
+| Migrations | Alembic |
+| Authentication | JWT |
 | Password security | Argon2, pwdlib |
 | Document processing | pypdf, python-docx |
-| API testing | HTTPX |
-| Automated testing | pytest, pytest-cov |
-| Code quality | Ruff |
-| Development server | Uvicorn |
+| AI runtime | Ollama |
+| Default AI model | Llama 3.2 3B |
+| API communication | Axios |
+| Charts | Recharts |
+| Backend testing | pytest |
+| Code quality | Ruff, ESLint |
 | Containers | Docker, Docker Compose |
-| CI/CD | GitHub Actions |
-| Planned frontend | React, TypeScript |
-| Planned AI | Ollama, Llama 3.2 |
+| CI | GitHub Actions |
+
+## Architecture
+
+CareerPilot AI follows a frontend/backend architecture:
+
+- React and TypeScript provide the user interface.
+- FastAPI exposes REST API endpoints.
+- PostgreSQL stores application data.
+- SQLAlchemy manages database operations.
+- Alembic manages database migrations.
+- Ollama provides local AI inference.
+- Docker Compose coordinates the application services.
+
+See [System Architecture](docs/architecture.md).
 
 ## Project Structure
 
 ```text
 careerpilot-ai/
-├── .github/
-│   └── workflows/
-│       └── backend-ci.yml
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   │   └── routes/
-│   │   ├── core/
-│   │   ├── db/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   └── main.py
-│   ├── migrations/
-│   │   └── versions/
-│   ├── tests/
-│   └── requirements.txt
-├── docs/
-├── frontend/
-├── infrastructure/
-├── .env.example
-├── .gitignore
-├── alembic.ini
-├── docker-compose.yml
-├── pyproject.toml
-└── README.md
+|-- .github/
+|   `-- workflows/
+|-- backend/
+|   |-- app/
+|   |   |-- api/
+|   |   |   `-- routes/
+|   |   |-- core/
+|   |   |-- models/
+|   |   |-- schemas/
+|   |   `-- services/
+|   |-- migrations/
+|   |-- tests/
+|   `-- Dockerfile
+|-- docs/
+|   |-- architecture.md
+|   |-- dashboard.png
+|   |-- cv-analysis.png
+|   |-- job-matching.png
+|   |-- ai-career-coach.png
+|   |-- applications.png
+|   `-- skills-gap.png
+|-- frontend/
+|   |-- src/
+|   |   |-- api/
+|   |   `-- components/
+|   `-- Dockerfile
+|-- infrastructure/
+|   `-- docker/
+|-- scripts/
+|-- .env.example
+|-- .gitignore
+|-- alembic.ini
+|-- docker-compose.yml
+`-- README.md
 ```
 
 ## Prerequisites
 
-Install the following:
+For the Docker setup:
 
-- Python 3.13
-- Docker Desktop
 - Git
+- Docker Desktop with Docker Compose
+- Ollama installed on the host machine
+- An Ollama model downloaded locally
 
-PowerShell 5.1 or later is recommended on Windows.
+The default model is `llama3.2:3b`.
 
-## Local Development Setup
+## Getting Started with Docker
 
 ### 1. Clone the repository
 
@@ -111,151 +168,194 @@ cd careerpilot-ai
 
 ### 2. Configure environment variables
 
-Create a local environment file:
-
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and configure a strong PostgreSQL password and secret key.
+Edit `.env` and configure the required settings, including:
 
-The PostgreSQL password in `DATABASE_URL` must match `POSTGRES_PASSWORD`.
+- `POSTGRES_PASSWORD`
+- `SECRET_KEY`
+- `OLLAMA_MODEL`
+- `OLLAMA_TIMEOUT_SECONDS`
 
-Never commit `.env` or share its contents.
+Use strong private credentials. Never commit `.env` to GitHub.
 
-### 3. Start PostgreSQL
+### 3. Prepare Ollama
+
+Install Ollama and download the default model:
 
 ```powershell
-docker compose up -d database
+ollama pull llama3.2:3b
 ```
 
-Check the database container:
+Ensure Ollama is running on the host machine.
+
+Docker accesses the host Ollama service through:
+
+```text
+http://host.docker.internal:11434
+```
+
+### 4. Start the application
+
+```powershell
+docker compose up --build -d
+```
+
+Check the containers:
 
 ```powershell
 docker compose ps
 ```
 
-Wait until PostgreSQL reports a healthy status.
+View application logs:
 
-### 4. Install backend dependencies
+```powershell
+docker compose logs -f
+```
 
-Create a virtual environment if one does not already exist:
+### 5. Access the application
+
+| Service | Address |
+|---|---|
+| Frontend | http://localhost:8080 |
+| Backend API | http://localhost:8000 |
+| Swagger API documentation | http://localhost:8000/docs |
+| ReDoc | http://localhost:8000/redoc |
+| API health | http://localhost:8000/api/v1/health |
+| PostgreSQL | localhost:5433 |
+
+Database migrations are applied automatically when the backend container starts.
+
+### 6. Stop the application
+
+```powershell
+docker compose down
+```
+
+The named PostgreSQL and CV storage volumes persist when containers are stopped this way.
+
+## Local Development
+
+### Backend
+
+From the project root:
 
 ```powershell
 python -m venv backend\.venv
-```
 
-Install dependencies:
-
-```powershell
 .\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-```
 
-### 5. Apply database migrations
-
-```powershell
-.\backend\.venv\Scripts\python.exe -m alembic upgrade head
-```
-
-### 6. Start the backend
-
-```powershell
 .\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload
 ```
 
-The API will be available at:
+Ensure the database and required backend environment settings are configured before starting the API.
 
-`http://127.0.0.1:8000`
+### Frontend
 
-## API Endpoints
+```powershell
+Set-Location "frontend"
 
-| Method | Endpoint | Purpose | Authentication |
-|---|---|---|---|
-| GET | `/` | API welcome message | No |
-| GET | `/api/v1/health` | Health check | No |
-| POST | `/api/v1/auth/register` | Register a user | No |
-| POST | `/api/v1/auth/login` | Log in and receive a JWT | No |
-| GET | `/api/v1/auth/me` | Retrieve authenticated user profile | Yes |
+npm ci
+npm run dev
+```
 
-### API Documentation
+The frontend development server normally runs at:
 
-FastAPI provides interactive API documentation.
+```text
+http://localhost:5173
+```
 
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
+The frontend supports the `VITE_API_URL` environment variable for API configuration.
+
+## API Overview
+
+The REST API uses the `/api/v1` prefix.
+
+| API Area | Functionality |
+|---|---|
+| Authentication | Registration, login and user profile |
+| CVs | CV upload and management |
+| Jobs | Job management |
+| Job discovery | Job discovery searches |
+| Matches | CV and job matching |
+| AI | CV feedback, interview preparation and career coaching |
+| AI chat | Persistent coach conversations |
+| Applications | Job application tracking |
+| Health | Application health checks |
+
+Interactive documentation is available at `/docs`.
 
 ## Testing
 
-Run the automated test suite:
+Run backend tests from the project root:
 
 ```powershell
-.\backend\.venv\Scripts\python.exe -m pytest
+Set-Location "backend"
+
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Run tests with coverage:
+Run Ruff checks:
 
 ```powershell
-.\backend\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
+.\.venv\Scripts\python.exe -m ruff check app tests
+
+.\.venv\Scripts\python.exe -m ruff format --check app tests
 ```
 
-## Code Quality
-
-Run Ruff lint checks:
+Run frontend checks:
 
 ```powershell
-.\backend\.venv\Scripts\python.exe -m ruff check backend
-```
+Set-Location "..\frontend"
 
-Check formatting:
-
-```powershell
-.\backend\.venv\Scripts\python.exe -m ruff format --check backend
-```
-
-Apply formatting when needed:
-
-```powershell
-.\backend\.venv\Scripts\python.exe -m ruff format backend
+npm run lint
+npm run build
 ```
 
 ## Continuous Integration
 
-GitHub Actions automatically runs backend quality checks when code is pushed to `main` or a pull request targets `main`.
+GitHub Actions is configured to automate project validation, including:
 
-The workflow checks:
+- Backend automated tests.
+- Python linting and formatting checks.
+- Frontend linting.
+- Frontend production builds.
+- Backend Docker image builds.
+- Frontend Docker image builds.
 
-- Python dependency installation.
-- Automated tests.
-- Ruff linting.
-- Ruff formatting.
+Workflow files are maintained in `.github/workflows/`.
 
 ## Security and Privacy
 
-The project follows basic security practices:
-
 - Passwords are hashed using Argon2.
-- JWT bearer tokens protect authenticated endpoints.
-- Environment variables hold sensitive configuration.
-- `.env` files are excluded from Git.
-- Uploaded CVs and personal documents are excluded from version control.
+- JWT authentication protects secured API endpoints.
+- Sensitive configuration is stored in environment variables.
+- Environment files are excluded from Git.
+- User CV records and application data are associated with user accounts.
+- Local Ollama inference avoids requiring a paid external AI API.
 
-The planned AI functionality will use local Ollama models to support private document processing without relying on paid external AI APIs.
+AI-generated career guidance should be reviewed and is not a guarantee of employment.
 
-## Development Roadmap
+## Project Purpose
 
-1. Development foundation and GitHub publication.
-2. Backend architecture and database.
-3. CV upload and analysis.
-4. Job descriptions and matching.
-5. Local AI integration using Ollama.
-6. CV improvements and interview preparation.
-7. Job application management.
-8. React and TypeScript frontend.
-9. Integration, testing, security and Docker.
-10. Deployment and portfolio presentation.
+CareerPilot AI is a portfolio project demonstrating practical full-stack software development, including:
 
-## Project Status
+- REST API development.
+- Authentication and authorisation.
+- Relational database design.
+- Document processing.
+- AI integration.
+- Frontend development.
+- Automated testing.
+- Docker containerisation.
+- Continuous integration.
 
-CareerPilot AI is actively under development. Features listed as planned are not yet implemented.
+## Author
 
-**Repository:** https://github.com/Vutomimk/careerpilot-ai
+**Vutomi Mkhombo**
+
+GitHub: [Vutomimk](https://github.com/Vutomimk)
+
+Repository: [CareerPilot AI](https://github.com/Vutomimk/careerpilot-ai)

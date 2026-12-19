@@ -44,3 +44,11 @@ volumes/
 .DS_Store
 Thumbs.db
 storage/
+
+# Local development backups
+*.bak
+*.diagnostic-backup
+backend/app/main.py.before-cors
+*.before-*
+*.backup-*
+*.repair-backup-*

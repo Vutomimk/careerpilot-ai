@@ -413,3 +413,183 @@ def test_match_records_are_private(
 def test_match_requires_authentication(client: TestClient):
     response = client.get("/api/v1/matches")
     assert response.status_code == 401
+
+
+def test_recalculate_saved_matches_updates_existing_records(
+    client: TestClient,
+    tmp_path,
+    monkeypatch,
+):
+    headers = register_and_login(
+        client,
+        "recalculate-owner@example.com",
+    )
+    job = create_job(client, headers)
+    cv = upload_cv(
+        client,
+        headers,
+        tmp_path / "recalculate-owner",
+        monkeypatch,
+    )
+
+    created = client.post(
+        "/api/v1/matches",
+        headers=headers,
+        json={
+            "job_id": job["id"],
+            "cv_document_id": cv["id"],
+        },
+    )
+    assert created.status_code == 200
+    original = created.json()
+
+    def updated_calculation(_job, _analysis):
+        return {
+            "match_score": 91,
+            "skills_score": 90,
+            "qualification_score": 100,
+            "experience_score": 80,
+            "matched_skills": ["python", "sql", "docker"],
+            "missing_skills": [],
+            "analysis": {
+                "explanation": ["Recalculated using the current matching rules."]
+            },
+        }
+
+    monkeypatch.setattr(
+        "app.api.routes.matches.calculate_job_match",
+        updated_calculation,
+    )
+
+    response = client.post(
+        "/api/v1/matches/recalculate",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "total": 1,
+        "updated": 1,
+        "skipped": 0,
+    }
+
+    listing = client.get("/api/v1/matches", headers=headers)
+    assert listing.status_code == 200
+    assert len(listing.json()) == 1
+
+    recalculated = listing.json()[0]
+    assert recalculated["id"] == original["id"]
+    assert recalculated["created_at"] == original["created_at"]
+    assert recalculated["match_score"] == 91
+    assert recalculated["skills_score"] == 90
+    assert recalculated["matched_skills"] == ["python", "sql", "docker"]
+    assert recalculated["analysis"]["explanation"] == [
+        "Recalculated using the current matching rules."
+    ]
+
+
+def test_recalculate_saved_matches_only_updates_current_user(
+    client: TestClient,
+    tmp_path,
+    monkeypatch,
+):
+    owner_headers = register_and_login(
+        client,
+        "recalculate-private-owner@example.com",
+    )
+    other_headers = register_and_login(
+        client,
+        "recalculate-private-other@example.com",
+    )
+
+    owner_job = create_job(client, owner_headers)
+    owner_cv = upload_cv(
+        client,
+        owner_headers,
+        tmp_path / "recalculate-private-owner",
+        monkeypatch,
+    )
+    other_job = create_job(client, other_headers)
+    other_cv = upload_cv(
+        client,
+        other_headers,
+        tmp_path / "recalculate-private-other",
+        monkeypatch,
+    )
+
+    owner_match = client.post(
+        "/api/v1/matches",
+        headers=owner_headers,
+        json={
+            "job_id": owner_job["id"],
+            "cv_document_id": owner_cv["id"],
+        },
+    )
+    other_match = client.post(
+        "/api/v1/matches",
+        headers=other_headers,
+        json={
+            "job_id": other_job["id"],
+            "cv_document_id": other_cv["id"],
+        },
+    )
+    assert owner_match.status_code == 200
+    assert other_match.status_code == 200
+
+    other_original_score = other_match.json()["match_score"]
+
+    def updated_calculation(_job, _analysis):
+        return {
+            "match_score": 88,
+            "skills_score": 80,
+            "qualification_score": 100,
+            "experience_score": 80,
+            "matched_skills": ["python"],
+            "missing_skills": [],
+            "analysis": {"explanation": ["Owner-only recalculation."]},
+        }
+
+    monkeypatch.setattr(
+        "app.api.routes.matches.calculate_job_match",
+        updated_calculation,
+    )
+
+    response = client.post(
+        "/api/v1/matches/recalculate",
+        headers=owner_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["updated"] == 1
+
+    other_listing = client.get(
+        "/api/v1/matches",
+        headers=other_headers,
+    )
+    assert other_listing.status_code == 200
+    assert other_listing.json()[0]["match_score"] == other_original_score
+
+
+def test_recalculate_saved_matches_requires_authentication(
+    client: TestClient,
+):
+    response = client.post("/api/v1/matches/recalculate")
+    assert response.status_code == 401
+
+
+def test_recalculate_saved_matches_handles_empty_list(
+    client: TestClient,
+):
+    headers = register_and_login(
+        client,
+        "recalculate-empty@example.com",
+    )
+    response = client.post(
+        "/api/v1/matches/recalculate",
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "total": 0,
+        "updated": 0,
+        "skipped": 0,
+    }

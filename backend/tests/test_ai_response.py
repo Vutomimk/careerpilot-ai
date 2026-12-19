@@ -65,3 +65,65 @@ def test_reject_non_string_list_items():
             '{"strengths":["Good communication", 123]}',
             ["strengths"],
         )
+
+
+def test_career_paths_object_items_are_normalised():
+    response = (
+        '{"career_paths":['
+        '{"role":"Junior Software Developer",'
+        '"fit":"Good fit",'
+        '"evidence":"Python and API projects"}]}'
+    )
+
+    result = parse_ai_json_response(
+        response,
+        ["career_paths"],
+        object_fields={"career_paths"},
+    )
+
+    assert result["career_paths"] == [
+        "Role: Junior Software Developer | Fit: Good fit | "
+        "Evidence: Python and API projects"
+    ]
+
+
+def test_career_paths_accept_mixed_strings_and_objects():
+    response = (
+        '{"career_paths":["Junior Developer",'
+        '{"role":"Python Developer","evidence":"Python projects"}]}'
+    )
+
+    result = parse_ai_json_response(
+        response,
+        ["career_paths"],
+        object_fields={"career_paths"},
+    )
+
+    assert result["career_paths"][0] == "Junior Developer"
+    assert "Python Developer" in result["career_paths"][1]
+
+
+def test_other_ai_fields_still_reject_object_items():
+    response = '{"strengths":[{"name":"Python"}]}'
+
+    with pytest.raises(OllamaError):
+        parse_ai_json_response(response, ["strengths"])
+
+
+def test_career_coach_skills_objects_are_normalised():
+    response = (
+        '{"skills_to_develop":['
+        '{"skill":"Docker","priority":"High",'
+        '"reason":"Useful for deployment"}]}'
+    )
+
+    result = parse_ai_json_response(
+        response,
+        ["skills_to_develop"],
+        object_fields={"skills_to_develop"},
+    )
+
+    item = result["skills_to_develop"][0]
+    assert "Docker" in item
+    assert "High" in item
+    assert "Useful for deployment" in item

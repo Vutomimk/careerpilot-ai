@@ -45,6 +45,7 @@ class OllamaClient:
         self,
         messages: list[dict[str, str]],
         options: dict | None = None,
+        response_format: str | dict | None = None,
     ) -> dict:
         payload = {
             "model": self.model,
@@ -57,6 +58,9 @@ class OllamaClient:
                 "num_predict": 1024,
             },
         }
+
+        if response_format is not None:
+            payload["format"] = response_format
 
         try:
             async with httpx.AsyncClient(

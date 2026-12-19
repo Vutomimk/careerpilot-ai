@@ -2,6 +2,7 @@ from io import BytesIO
 from uuid import UUID
 
 from app.core.config import settings
+from app.services.cv_analysis import analyse_cv
 from docx import Document
 from fastapi.testclient import TestClient
 
@@ -188,3 +189,146 @@ def test_reject_unknown_cv_id(client: TestClient):
     )
 
     assert response.status_code == 404
+
+
+def test_analysis_prefers_valid_south_african_contact_number():
+    text = """
+    SUMMARY
+    Phone: 086292810.6
+
+    CONTACT
+    Mobile: 082 860 5743
+    Email: vutomi@example.com
+
+    EDUCATION
+    Diploma in Computer Systems Engineering
+
+    EXPERIENCE
+    Software Developer
+    """
+
+    result = analyse_cv(text)
+
+    assert result["contact"]["phone"] == "082 860 5743"
+    assert result["contact"]["email"] == "vutomi@example.com"
+
+
+def test_analysis_rejects_malformed_phone_number():
+    result = analyse_cv("Contact\nPhone: 086292810.6")
+
+    assert result["contact"]["phone"] is None
+
+
+def test_analysis_detects_technical_skills_with_normal_separators():
+    text = (
+        "Technical Skills\n"
+        "python, javascript, typescript, c#, c++, php, sql, html, css, "
+        "react, node.js, excel, git, mysql, asp.net core, tailwind css"
+    )
+
+    result = analyse_cv(text)
+
+    for skill in [
+        "python",
+        "javascript",
+        "typescript",
+        "c#",
+        "c++",
+        "php",
+        "sql",
+        "html",
+        "css",
+        "react",
+        "node.js",
+        "excel",
+        "git",
+        "mysql",
+        "asp.net core",
+        "tailwind css",
+    ]:
+        assert skill in result["skills"]
+
+
+def test_analysis_keeps_education_and_experience_sections():
+    text = """
+    EDUCATION
+    National Diploma in Computer Systems Engineering
+
+    EXPERIENCE
+    Software Developer at Example Company
+
+    PROJECTS
+    Inventory Management System
+    """
+
+    result = analyse_cv(text)
+
+    assert "Computer Systems Engineering" in result["education"]
+    assert "Software Developer" in result["experience"]
+    assert "Inventory Management System" not in result["experience"]
+
+
+def test_analysis_uses_dedicated_technical_skills_section():
+    text = """
+    FULL-STACK SOFTWARE DEVELOPER
+    Experienced with React and TypeScript.
+
+    TECHNICAL SKILLS
+    Languages
+    C#, TypeScript, JavaScript, PHP, SQL,
+    HTML, CSS, Python, C/C++
+
+    Frontend
+    React, Tailwind CSS, Vite, Axios,
+    React Router, Recharts, Lucide React,
+    SheetJS, hooks, state management,
+    responsive design
+
+    Backend
+    ASP.NET Core Web API, REST API
+    design, dependency injection,
+    middleware, error handling
+
+    Data
+    SQL Server, Azure SQL, MySQL,
+    Firebase, Entity Framework Core,
+    LINQ, migrations, entity relationships
+
+    Security
+    ASP.NET Core Identity, JWT,
+    role-based access control, CORS
+
+    Testing & API Tools
+    xUnit, SQLite integration testing,
+    functional testing, Postman,
+    Swagger/OpenAPI, browser developer tools
+
+    Cloud & DevOps
+    Azure Static Web Apps, App Service,
+    cPanel, Git, GitHub, GitHub Actions
+    (CI/CD), application monitoring
+
+    Tools
+    VS Code, Visual Studio, .NET CLI,
+    Node.js, npm, PowerShell
+
+    WORK EXPERIENCE
+    Developed educational software.
+    """
+
+    result = analyse_cv(text)
+    skills = result["skills"]
+
+    assert "python" in skills
+    assert "c#" in skills
+    assert "c/c++" in skills
+    assert "lucide react" in skills
+    assert "sheetjs" in skills
+    assert "asp.net core web api" in skills
+    assert "asp.net core identity" in skills
+    assert "jwt" in skills
+    assert "github actions" in skills
+    assert "powershell" in skills
+
+    assert len(skills) == len(set(skills))
+    assert "educational software" not in skills
