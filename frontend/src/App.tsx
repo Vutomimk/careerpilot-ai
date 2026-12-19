@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Activity,
   ArrowRight,
@@ -22,9 +22,9 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import AuthScreen from './components/AuthScreen'
-import CVWorkspace from './components/CVWorkspace'
-import CareerWorkspaces from './components/CareerWorkspaces'
+const AuthScreen = lazy(() => import('./components/AuthScreen'))
+const CVWorkspace = lazy(() => import('./components/CVWorkspace'))
+const CareerWorkspaces = lazy(() => import('./components/CareerWorkspaces'))
 import { getCurrentUser, logoutUser } from './api/auth'
 import type { AuthUser } from './api/auth'
 import { getDashboardData } from './api/dashboard'
@@ -577,9 +577,13 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
               </section>
             </>
           ) : activePage === 'My CV' ? (
-            <CVWorkspace />
+            <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading CV workspace...</div>}>
+              <CVWorkspace />
+            </Suspense>
           ) : activePage === 'Find Jobs' || activePage === 'Job Matches' || activePage === 'Applications' || activePage === 'AI Career Coach' ? (
-            <CareerWorkspaces activePage={activePage} />
+            <Suspense fallback={<div className="p-8 text-center text-sm text-slate-500">Loading workspace...</div>}>
+              <CareerWorkspaces activePage={activePage} />
+            </Suspense>
           ) : (
             <section className="flex min-h-[65vh] flex-col items-center justify-center text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-200 bg-violet-50 text-violet-700">
@@ -694,7 +698,13 @@ function App() {
     return <div className="flex min-h-screen items-center justify-center bg-[#edf4f3] text-sm font-medium text-teal-800">Loading your CareerPilot workspace...</div>
   }
 
-  if (!user) return <AuthScreen onAuthenticated={setUser} />
+  if (!user) {
+    return (
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#edf4f3] text-sm font-medium text-teal-800">Loading sign-in screen...</div>}>
+        <AuthScreen onAuthenticated={setUser} />
+      </Suspense>
+    )
+  }
 
   return <Dashboard user={user} onLogout={handleLogout} />
 }

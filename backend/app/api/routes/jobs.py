@@ -111,7 +111,7 @@ def update_my_job(
         for field, value in updates.items()
     ):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Required job fields cannot be set to null.",
         )
 
@@ -120,7 +120,7 @@ def update_my_job(
 
     if minimum is not None and maximum is not None and maximum < minimum:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Maximum salary cannot be below minimum salary.",
         )
 
